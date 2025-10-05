@@ -1,0 +1,109 @@
+// Inisialisasi
+document.addEventListener('DOMContentLoaded', function() {
+    loadTamu(); // Load data saat halaman dibuka
+});
+
+// Array untuk simpan data tamu (nama, hp, minuman, makanan, cigar, daerah, tanggal)
+let tamuData = JSON.parse(localStorage.getItem('tamuBarData')) || [];
+
+// Tambah tamu
+document.getElementById('tamuForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const nama = document.getElementById('nama').value.trim();
+    const hp = document.getElementById('hp').value.trim();
+    const minuman = document.getElementById('minuman').value.trim();
+    const makanan = document.getElementById('makanan').value.trim();
+    const cigar = document.getElementById('cigar').value.trim();
+    const daerah = document.getElementById('daerah').value.trim();
+    
+    if (!nama || !hp) {
+        alert('Nama dan Nomor HP wajib diisi!');
+        return;
+    }
+    
+    // Tanggal otomatis (YYYY-MM-DD)
+    const tanggal = new Date().toISOString().split('T')[0];
+    
+    // Tambah data baru
+    const newTamu = { nama, hp, minuman, makanan, cigar, daerah, tanggal };
+    tamuData.push(newTamu);
+    
+    // Simpan ke localStorage
+    localStorage.setItem('tamuBarData', JSON.stringify(tamuData));
+    
+    // Reset form
+    this.reset();
+    
+    // Refresh daftar
+    loadTamu();
+    
+    alert('Tamu berhasil ditambahkan pada ' + tanggal + '!');
+});
+
+// Load dan tampilkan daftar tamu
+function loadTamu(filteredDate = null) {
+    const listContainer = document.getElementById('tamuList');
+    listContainer.innerHTML = '';
+    
+    let displayData = filteredDate ? tamuData.filter(item => item.tanggal === filteredDate) : tamuData;
+    
+    if (displayData.length === 0) {
+        listContainer.innerHTML = '<p style="text-align: center; opacity: 0.7;">Belum ada data tamu.</p>';
+        return;
+    }
+    
+    displayData.forEach((tamu, index) => {
+        const item = document.createElement('div');
+        item.className = 'tamu-item';
+        item.innerHTML = `
+            <h3>👤 ${tamu.nama}</h3>
+            <p>📱 HP: ${tamu.hp}</p>
+            <p>🍸 Minuman Favorit: ${tamu.minuman || 'Tidak disebutkan'}</p>
+            <p>🍲 Makanan Favorit: ${tamu.makanan || 'Tidak disebutkan'}</p>
+            <p>🚬 Cigar Favorit: ${tamu.cigar || 'Tidak disebutkan'}</p>
+            <p>🏠 Daerah Asal: ${tamu.daerah || 'Tidak disebutkan'}</p>
+            <p>📅 Tanggal: ${tamu.tanggal}</p>
+            <button class="delete-btn" onclick="hapusTamu(${tamuData.indexOf(tamu)})">Hapus</button>
+        `;
+        listContainer.appendChild(item);
+    });
+}
+
+// Filter per hari
+document.getElementById('btnFilter').addEventListener('click', function() {
+    const filterDate = document.getElementById('filterDate').value;
+    if (!filterDate) {
+        alert('Pilih tanggal terlebih dahulu!');
+        return;
+    }
+    loadTamu(filterDate);
+    alert(`Menampilkan data untuk ${filterDate}`);
+});
+
+// Clear filter (tampilkan semua)
+document.getElementById('btnClearFilter').addEventListener('click', function() {
+    document.getElementById('filterDate').value = '';
+    loadTamu();
+});
+
+// Hapus tamu
+function hapusTamu(index) {
+    if (confirm('Yakin hapus tamu ini?')) {
+        tamuData.splice(index, 1);
+        localStorage.setItem('tamuBarData', JSON.stringify(tamuData));
+        loadTamu();
+        alert('Data tamu dihapus!');
+    }
+}
+
+// Export data ke JSON (untuk backup)
+document.getElementById('btnExport').addEventListener('click', function() {
+    const dataStr = JSON.stringify(tamuData, null, 2);
+    const dataBlob = new Blob([dataStr], {type: 'application/json'});
+    const url = URL.createObjectURL(dataBlob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'data_tamu_bar.json';
+    link.click();
+});
